@@ -109,5 +109,6 @@ source $ZSH/oh-my-zsh.sh
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
 alias open=xdg-open
+alias crosshair=~/Packages/wayland-crosshair/crosshair
 hash -d master=$HOME/Documents/fii/master/MIAO1/
 export EDITOR=vim
