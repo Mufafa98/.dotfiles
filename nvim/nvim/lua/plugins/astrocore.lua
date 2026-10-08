@@ -1,4 +1,4 @@
-if true then return {} end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
+-- if true then return {} end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
 
 -- AstroCore provides a central place to modify mappings, vim options, autocommands, and more!
 -- Configuration documentation can be found with `:h astrocore`
@@ -79,6 +79,61 @@ return {
 
         -- setting a mapping to false will disable it
         -- ["<C-S>"] = false,
+
+        -- CTRL+S for Normal Mode
+        ["<C-s>"] = { "<Cmd>w<CR>", desc = "Save file" },
+      },
+      v = {
+        ["<Tab>"] = { ">gv", desc = "Indent linie/bloc" },
+        ["<S-Tab>"] = { "<gv", desc = "Dezindentare linie/bloc" },
+      },
+      i = {
+        ["<C-s>"] = { "<Cmd>w<CR>", desc = "Save file" },
+      },
+    },
+    autocmds = {
+      auto_insert_terminal = {
+        {
+          event = { "BufEnter", "WinEnter" },
+          pattern = "term://*",
+          callback = function() vim.cmd "startinsert" end,
+          desc = "Enter automaticaly in Insert Mode when in terminal",
+        },
+      },
+      restore_session = {
+        {
+          event = "VimEnter",
+          desc = "Restore previous directory session if neovim opened with no arguments",
+          nested = true, -- trigger other autocommands as buffers open
+          callback = function()
+            -- Only load the session if nvim was started with no args
+            if vim.fn.argc(-1) == 0 then
+              -- try to load a directory session using the current working directory
+              require("resession").load(vim.fn.getcwd(), { dir = "dirsession", silence_errors = true })
+            end
+          end,
+        },
+      },
+      auto_open_neotree = {
+        {
+          event = "VimEnter",
+          callback = function()
+            if vim.fn.argc() == 0 and not vim.fn.exists "s:std_in" then vim.cmd "Neotree toggle" end
+          end,
+        },
+      },
+    },
+    sessions = {
+      -- Configure auto saving
+      autosave = {
+        last = true, -- auto save last session
+        cwd = true, -- auto save session for each working directory
+      },
+      -- Patterns to ignore when saving sessions
+      ignore = {
+        dirs = {}, -- working directories to ignore sessions in
+        filetypes = { "gitcommit", "gitrebase" }, -- filetypes to ignore sessions
+        buftypes = {}, -- buffer types to ignore sessions
       },
     },
   },
