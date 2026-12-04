@@ -1,4 +1,5 @@
-if true then return end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
+-- if true then return end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
+vim.keymap.set("v", "<leader>m", 'c\\(<C-r>"\\)<Esc>', { desc = "Wrap in inline math" })
 
 -- This will run last in the setup process.
 -- This is just pure lua so anything that doesn't

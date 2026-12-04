@@ -23,5 +23,14 @@ if not pcall(require, "lazy") then
   vim.cmd.quit()
 end
 
+-- auto cmd for text wrapping on tex files
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "tex", "plaintex" },
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+  end,
+})
+
 require "lazy_setup"
 require "polish"
