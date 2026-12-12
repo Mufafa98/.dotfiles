@@ -111,4 +111,7 @@ source $ZSH/oh-my-zsh.sh
 alias open=xdg-open
 alias crosshair=~/Packages/wayland-crosshair/crosshair
 hash -d master=$HOME/Documents/fii/master/MIAO1/
-export EDITOR=vim
+export EDITOR=vimexport PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+eval "$(starship init zsh)"
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

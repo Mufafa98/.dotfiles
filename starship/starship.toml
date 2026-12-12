@@ -1,0 +1,167 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+palette = "everforest"
+
+format = """
+[](c_user)\
+$os\
+$username\
+[](bg:c_dir fg:c_user)\
+$directory\
+[](fg:c_dir bg:c_git)\
+$git_branch\
+$git_status\
+[](fg:c_git bg:c_lang)\
+$c\
+$elixir\
+$elm\
+$golang\
+$gradle\
+$haskell\
+$java\
+$julia\
+$maven\
+$nodejs\
+$bun\
+$nim\
+$rust\
+$scala\
+[](fg:c_lang bg:c_cmd)\
+$cmd_duration\
+[](fg:c_cmd bg:c_time)\
+$time\
+[ ](fg:c_time)\
+"""
+
+[palettes.everforest]
+text     = "#272e33"
+c_user   = "#d699b6"
+c_dir    = "#e67e80"
+c_git    = "#e69875"
+c_lang   = "#a7c080"
+c_cmd    = "#83c092"
+c_time   = "#7fbbb3"
+
+[username]
+show_always = true
+style_user = "bg:c_user fg:text"
+style_root = "bg:c_user fg:text"
+format = '[$user ]($style)'
+disabled = false
+
+[os]
+style = "bg:c_user fg:text"
+disabled = true
+
+[directory]
+style = "bg:c_dir fg:text"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+
+[c]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[cpp]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[cmd_duration]
+min_time = 2_000
+style = "bg:c_cmd fg:text"
+format = '[  $duration ]($style)'
+
+[elixir]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[elm]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[git_branch]
+symbol = ""
+style = "bg:c_git fg:text"
+format = '[ $symbol $branch ]($style)'
+
+[git_status]
+style = "bg:c_git fg:text"
+format = '[$all_status$ahead_behind ]($style)'
+
+[golang]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[gradle]
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[haskell]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[java]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[jj_bookmark]
+symbol = ""
+style = "bg:c_git fg:text"
+format = '[ $symbol $bookmark(@$remote)$diverged( \\(+$overflow_count others\\)) ]($style)'
+
+[jj_status]
+style = "bg:c_git fg:text"
+format = '[$all ]($style)'
+
+[julia]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[maven]
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[bun]
+symbol = ""
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[nim]
+symbol = "󰆥 "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[rust]
+symbol = ""
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[scala]
+symbol = " "
+style = "bg:c_lang fg:text"
+format = '[ $symbol ($version) ]($style)'
+
+[time]
+disabled = false
+time_format = "%R"
+style = "bg:c_time fg:text"
+format = '[ ♥ $time ]($style)'
