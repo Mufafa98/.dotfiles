@@ -62,6 +62,5 @@ keybind = alt+shift+l=resize_split:right,20
 keybind = alt+shift+equal=equalize_splits
 working-directory = home
 window-inherit-working-directory = false
-tab-inherit-working-directory = false
-split-inherit-working-directory = false
-mouse-scroll-multiplier = 1
+drag-handle = never
+mouse-scroll-multiplier = discrete:3,precision:0.03
