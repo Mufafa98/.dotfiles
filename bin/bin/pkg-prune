@@ -15,10 +15,12 @@ RED=$'\e[1;31m'
 
 SEPARATOR=$(printf '─%.0s' $(seq 1 "$WIDTH"))
 
-get_extra_packages() {
-    comm -23 <(pacman -Qeq | sort) <(sort "$BASELINE") \
-        | xargs -r expac --timefmt='%Y-%m-%d %T' '%l\t%n\t%d' \
-        | sort
+get_baseline_packages() {
+    awk '{sub(/#.*/, ""); if (NF) print $1}' "$BASELINE" | LC_ALL=C sort -u
+}
+
+get_package_info() {
+    xargs -r expac --timefmt='%Y-%m-%d %T' '%l\t%n\t%d' | sort
 }
 
 print_deps() {
@@ -29,7 +31,6 @@ print_deps() {
     dep_info=$(LC_ALL=C pacman -Qi "$pkg" | grep -E '^(Depends On|Required By|Optional For)')
 
     while IFS=':' read -r key val; do
-        # Trim whitespace and convert double-space separators to commas
         read -r key <<< "$key"
         read -r val <<< "$val"
         val="${val//  /, }"
@@ -78,17 +79,134 @@ prompt_uninstall() {
     fi
 }
 
-main() {
+review_packages() {
     local line date pkg desc
-    local -a pkgs
 
-    mapfile -t pkgs < <(get_extra_packages)
-
-    for line in "${pkgs[@]}"; do
+    for line in "$@"; do
         IFS=$'\t' read -r date pkg desc <<< "$line"
         print_package "$date" "$pkg" "$desc"
         prompt_uninstall "$pkg"
     done
+}
+
+update_baseline() {
+    local -a baseline_pkgs=("$@")
+    local -a current_pkgs removed_pkgs added_pkgs
+    local tmp_file
+
+    mapfile -t current_pkgs < <(pacman -Qeq | LC_ALL=C sort)
+
+    if (( ${#baseline_pkgs[@]} > 0 )); then
+        mapfile -t removed_pkgs < <(
+            LC_ALL=C comm -13 \
+                <(printf '%s\n' "${current_pkgs[@]}") \
+                <(printf '%s\n' "${baseline_pkgs[@]}")
+        )
+        mapfile -t added_pkgs < <(
+            LC_ALL=C comm -23 \
+                <(printf '%s\n' "${current_pkgs[@]}") \
+                <(printf '%s\n' "${baseline_pkgs[@]}")
+        )
+    else
+        removed_pkgs=()
+        added_pkgs=("${current_pkgs[@]}")
+    fi
+
+    if (( ${#removed_pkgs[@]} == 0 && ${#added_pkgs[@]} == 0 )); then
+        printf "\n%s%s is already up to date.%s\n" "$GREEN" "$BASELINE" "$RESET"
+        return
+    fi
+
+    tmp_file=$(mktemp)
+
+    if (( ${#removed_pkgs[@]} > 0 )); then
+        awk '
+            NR == FNR { drop[$1] = 1; next }
+            {
+                line = $0
+                sub(/#.*/, "", line)
+                sub(/^[[:space:]]+/, "", line)
+                if (line == "") { print; next }
+                split(line, f, /[[:space:]]+/)
+                if (!(f[1] in drop)) print
+            }
+        ' <(printf '%s\n' "${removed_pkgs[@]}") "$BASELINE" > "$tmp_file"
+    else
+        cp "$BASELINE" "$tmp_file"
+    fi
+
+    if (( ${#added_pkgs[@]} > 0 )); then
+        [[ -s "$tmp_file" ]] && printf "\n" >> "$tmp_file"
+        printf "# To sort (%s)\n" "$(date +%Y-%m-%d)" >> "$tmp_file"
+        printf "%s\n" "${added_pkgs[@]}" >> "$tmp_file"
+    fi
+
+    cat "$tmp_file" > "$BASELINE" && rm -f "$tmp_file"
+
+    printf "\n%sUpdated %s:%s\n" "$CYAN" "$BASELINE" "$RESET"
+    if (( ${#removed_pkgs[@]} > 0 )); then
+        printf "  %sRemoved (%d):%s %s\n" "$RED" "${#removed_pkgs[@]}" "$RESET" "${removed_pkgs[*]}"
+    fi
+    if (( ${#added_pkgs[@]} > 0 )); then
+        printf "  %sAdded (%d):%s %s\n" "$GREEN" "${#added_pkgs[@]}" "$RESET" "${added_pkgs[*]}"
+    fi
+}
+
+main() {
+    local -a baseline_pkgs extra_pkgs listed_pkgs
+    local ans
+
+    if [[ ! -f "$BASELINE" ]]; then
+        printf "File not found: %s\n" "$BASELINE" >&2
+        exit 1
+    fi
+
+    mapfile -t baseline_pkgs < <(get_baseline_packages)
+
+    if (( ${#baseline_pkgs[@]} == 0 )); then
+        printf "%sNo packages found in %s. Reviewing all explicitly installed packages.%s\n" \
+            "$YELLOW" "$BASELINE" "$RESET"
+        mapfile -t extra_pkgs < <(pacman -Qeq | LC_ALL=C sort | get_package_info)
+        if (( ${#extra_pkgs[@]} > 0 )); then
+            review_packages "${extra_pkgs[@]}"
+        fi
+        update_baseline
+        return
+    fi
+
+    # 1. Explicitly installed packages NOT in the file
+    mapfile -t extra_pkgs < <(
+        LC_ALL=C comm -23 \
+            <(pacman -Qeq | LC_ALL=C sort) \
+            <(printf '%s\n' "${baseline_pkgs[@]}") \
+            | get_package_info
+    )
+
+    if (( ${#extra_pkgs[@]} > 0 )); then
+        review_packages "${extra_pkgs[@]}"
+    else
+        printf "%sNo extra packages compared to %s.%s\n" "$GREEN" "$BASELINE" "$RESET"
+    fi
+
+    # 2. Optional: uninstall packages from the file (default N)
+    printf "\n%sContinue uninstalling packages from the file?%s [y/N] " "$YELLOW" "$RESET"
+    read -r ans
+    if [[ $ans =~ ^[Yy]$ ]]; then
+        mapfile -t listed_pkgs < <(
+            LC_ALL=C comm -12 \
+                <(pacman -Qeq | LC_ALL=C sort) \
+                <(printf '%s\n' "${baseline_pkgs[@]}") \
+                | get_package_info
+        )
+        if (( ${#listed_pkgs[@]} > 0 )); then
+            review_packages "${listed_pkgs[@]}"
+        else
+            printf "No explicitly installed packages from the file.\n"
+        fi
+    fi
+
+    # 3. Update the file at the end
+    update_baseline "${baseline_pkgs[@]}"
 }
 
 main
