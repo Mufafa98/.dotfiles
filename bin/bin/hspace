@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+target="${1:-/home}"
+read -r total avail use <<< "$(df -Ph "$target" | awk 'NR==2 {print $2, $4, $5}')"
+pct=${use%\%}
+width=30
+filled=$((pct * width / 100))
+empty=$((width - filled))
+
+if (( pct >= 90 )); then color=$'\e[31m'
+elif (( pct >= 75 )); then color=$'\e[33m'
+else color=$'\e[32m'; fi
+reset=$'\e[0m'
+
+printf -v bar "%*s" "$filled" ""
+printf -v space "%*s" "$empty" ""
+
+printf "%s\n[%s%s%s%s] %s%s%s (%s / %s free)\n" \
+  "$target" "$color" "${bar// /█}" "$reset" "${space// /░}" \
+  "$color" "$use" "$reset" "$avail" "$total"

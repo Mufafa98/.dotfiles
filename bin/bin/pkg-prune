@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+
+BASELINE="$HOME/kde-setup.packages"
+WIDTH=80
+LABEL_WIDTH=16 # 2-space indent + 13-char label + 1 space
+VAL_WIDTH=$((WIDTH - LABEL_WIDTH))
+
+# Colors
+RESET=$'\e[0m'
+DIM=$'\e[2m'
+CYAN=$'\e[1;36m'
+GREEN=$'\e[32m'
+YELLOW=$'\e[33m'
+RED=$'\e[1;31m'
+
+SEPARATOR=$(printf '─%.0s' $(seq 1 "$WIDTH"))
+
+get_extra_packages() {
+    comm -23 <(pacman -Qeq | sort) <(sort "$BASELINE") \
+        | xargs -r expac --timefmt='%Y-%m-%d %T' '%l\t%n\t%d' \
+        | sort
+}
+
+print_deps() {
+    local pkg="$1"
+    local dep_info key val key_color val_color extra_line
+    local -a wrapped_lines
+
+    dep_info=$(LC_ALL=C pacman -Qi "$pkg" | grep -E '^(Depends On|Required By|Optional For)')
+
+    while IFS=':' read -r key val; do
+        # Trim whitespace and convert double-space separators to commas
+        read -r key <<< "$key"
+        read -r val <<< "$val"
+        val="${val//  /, }"
+
+        if [[ $key == "Depends On" ]]; then
+            key_color="$GREEN"
+        else
+            key_color="$YELLOW"
+        fi
+
+        if [[ $val == "None" ]]; then
+            val_color="$DIM"
+        else
+            val_color=""
+        fi
+
+        mapfile -t wrapped_lines < <(fold -s -w "$VAL_WIDTH" <<< "$val")
+
+        printf "  %s%-13s%s %s%s%s\n" \
+            "$key_color" "$key:" "$RESET" \
+            "$val_color" "${wrapped_lines[0]}" "$RESET"
+
+        for extra_line in "${wrapped_lines[@]:1}"; do
+            printf "%${LABEL_WIDTH}s%s\n" "" "$extra_line"
+        done
+    done <<< "$dep_info"
+}
+
+print_package() {
+    local date="$1" pkg="$2" desc="$3"
+
+    printf "\n%s%s%s\n" "$DIM" "$SEPARATOR" "$RESET"
+    printf "%s%s%s  %s(%s)%s\n" "$CYAN" "$pkg" "$RESET" "$DIM" "$date" "$RESET"
+    fold -s -w "$WIDTH" <<< "$desc"
+    printf "\n"
+    print_deps "$pkg"
+}
+
+prompt_uninstall() {
+    local pkg="$1" ans
+
+    printf "\n%sUninstall %s?%s [y/N] " "$RED" "$pkg" "$RESET"
+    read -r ans
+    if [[ $ans =~ ^[Yy]$ ]]; then
+        sudo pacman -Rns "$pkg"
+    fi
+}
+
+main() {
+    local line date pkg desc
+    local -a pkgs
+
+    mapfile -t pkgs < <(get_extra_packages)
+
+    for line in "${pkgs[@]}"; do
+        IFS=$'\t' read -r date pkg desc <<< "$line"
+        print_package "$date" "$pkg" "$desc"
+        prompt_uninstall "$pkg"
+    done
+}
+
+main
